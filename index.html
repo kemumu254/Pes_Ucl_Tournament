@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PES Custom Champions League (18 Teams)</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --accent: #ffd700;
+            --text-color: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #333333;
+            --q-direct: #2e7d32;
+            --q-playoff: #1565c0;
+            --q-elim: #c62828;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h1 { margin: 0; color: var(--accent); }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        @media(min-width: 900px) {
+            .container { grid-template-columns: 1.2fr 0.8fr; }
+        }
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        h2 { margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        th { color: var(--text-muted); font-size: 0.9rem; }
+        .row-direct { border-left: 5px solid var(--q-direct); }
+        .row-playoff { border-left: 5px solid var(--q-playoff); }
+        .row-elim { border-left: 5px solid var(--q-elim); }
+        
+        .round-selector {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .btn {
+            background: #2a2a2a;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn.active {
+            background: var(--accent);
+            color: #000;
+            font-weight: bold;
+        }
+        .btn.knockout-btn {
+            border-color: var(--accent);
+        }
+        .btn.knockout-btn.active {
+            background: var(--accent);
+            color: #000;
+        }
+        .match {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: #1a1a1a;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-color);
+        }
+        .team-name { width: 35%; font-weight: 500; }
+        .team-name.home { text-align: right; }
+        .team-name.away { text-align: left; }
+        .score-input {
+            width: 45px;
+            padding: 6px;
+            text-align: center;
+            background: #000;
+            border: 1px solid var(--border-color);
+            color: #fff;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        .score-input:disabled {
+            background: #222;
+            color: #888;
+            border-color: #444;
+            cursor: not-allowed;
+        }
+        .vs { color: var(--text-muted); font-size: 0.8rem; }
+        .badge {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        .legend {
+            display: flex;
+            gap: 15px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 15px;
+        }
+        .legend-item { display: flex; align-items: center; }
+        
+        .mode-badge {
+            background: #d32f2f;
+            color: white;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            border-radius: 4px;
+            font-weight: bold;
+            float: right;
+        }
+        .admin-badge {
+            background: #388e3c;
+            color: white;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            border-radius: 4px;
+            font-weight: bold;
+            float: right;
+        }
+        .ko-header {
+            margin: 25px 0 10px 0;
+            font-size: 1.2rem;
+            color: var(--accent);
+            border-left: 4px solid var(--accent);
+            padding-left: 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+        .placeholder-box {
+            text-align: center;
+            padding: 40px 20px;
+            background: #1a1a1a;
+            border: 1px dashed var(--border-color);
+            border-radius: 6px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🏆 PES UEFA CHAMPIONS LEAGUE</h1>
+    <p style="color: var(--text-muted); margin: 5px 0 0 0;">18-Team Swiss Format Tracker</p>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h2>
+            Fixtures & Scores
+            <span id="modeBadge" class="admin-badge">Admin Mode</span>
+        </h2>
+        <div class="round-selector" id="roundSelector"></div>
+        <div id="matchList"></div>
+    </div>
+
+    <div class="card">
+        <h2>Live Table</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Team</th>
+                    <th style="text-align: center;">P</th>
+                    <th style="text-align: center;">W</th>
+                    <th style="text-align: center;">GD</th>
+                    <th style="text-align: center;">Pts</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+        <div class="legend">
+            <div class="legend-item"><span class="badge" style="background: var(--q-direct);"></span> Direct QF (1st-4th)</div>
+            <div class="legend-item"><span class="badge" style="background: var(--q-playoff);"></span> Play-offs (5th-12th)</div>
+            <div class="legend-item"><span class="badge" style="background: var(--q-elim);"></span> Eliminated (13th-18th)</div>
+        </div>
+        
+        <div style="margin-top: 25px; display: flex; gap: 10px; flex-wrap: wrap;" id="adminControls">
+            <button class="btn" onclick="generateShareLink()" style="background: var(--q-playoff); border-color: #0d47a1; font-weight: bold;">🔗 Copy Read-Only Link</button>
+            <button class="btn" onclick="resetTournament()" style="background: #3a1515; border-color: #5a1515;">Reset All Data</button>
+        </div>
+        
+        <div id="viewModeControls" style="margin-top: 25px; display: none;">
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;">⚠️ Viewing shared, read-only tournament.</p>
+            <button class="btn" onclick="goToAdminMode()" style="background: #333;">Edit My Local Scores</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const teams = [
+    "Brayoh", "Collo", "Cossy", "Geenie", "Georgie", "Gift", "Goodwill", 
+    "Mentor", "Mr 58", "Muchangi", "Mulli", "Pompee", "Reese", "Soloh", 
+    "Unknown", "Vano", "Wesley", "Zulpha"
+];
+
+// Mathematically perfect circle-method schedule. Zero duplicate pairings!
+const fixtures = {
+    1: [
+        { home: "Brayoh", away: "Collo" }, { home: "Cossy", away: "Zulpha" },
+        { home: "Geenie", away: "Wesley" }, { home: "Georgie", away: "Vano" },
+        { home: "Gift", away: "Unknown" }, { home: "Goodwill", away: "Soloh" },
+        { home: "Mentor", away: "Reese" }, { home: "Mr 58", away: "Pompee" },
+        { home: "Muchangi", away: "Mulli" }
+    ],
+    2: [
+        { home: "Brayoh", away: "Cossy" }, { home: "Geenie", away: "Collo" },
+        { home: "Georgie", away: "Zulpha" }, { home: "Gift", away: "Wesley" },
+        { home: "Goodwill", away: "Vano" }, { home: "Mentor", away: "Unknown" },
+        { home: "Mr 58", away: "Soloh" }, { home: "Muchangi", away: "Reese" },
+        { home: "Mulli", away: "Pompee" }
+    ],
+    3: [
+        { home: "Brayoh", away: "Geenie" }, { home: "Georgie", away: "Cossy" },
+        { home: "Gift", away: "Collo" }, { home: "Goodwill", away: "Zulpha" },
+        { home: "Mentor", away: "Wesley" }, { home: "Mr 58", away: "Vano" },
+        { home: "Muchangi", away: "Unknown" }, { home: "Mulli", away: "Soloh" },
+        { home: "Pompee", away: "Reese" }
+    ],
+    4: [
+        { home: "Brayoh", away: "Georgie" }, { home: "Gift", away: "Geenie" },
+        { home: "Goodwill", away: "Cossy" }, { home: "Mentor", away: "Collo" },
+        { home: "Mr 58", away: "Zulpha" }, { home: "Muchangi", away: "Wesley" },
+        { home: "Mulli", away: "Vano" }, { home: "Pompee", away: "Unknown" },
+        { home: "Reese", away: "Soloh" }
+    ],
+    5: [
+        { home: "Brayoh", away: "Reese" }, { home: "Soloh", away: "Pompee" },
+        { home: "Unknown", away: "Mulli" }, { home: "Vano", away: "Muchangi" },
+        { home: "Wesley", away: "Mr 58" }, { home: "Zulpha", away: "Mentor" },
+        { home: "Collo", away: "Goodwill" }, // Requested Derby Game!
+        { home: "Cossy", away: "Gift" }, { home: "Geenie", away: "Georgie" }
+    ],
+    6: [
+        { home: "Brayoh", away: "Gift" }, { home: "Goodwill", away: "Georgie" },
+        { home: "Mentor", away: "Geenie" }, { home: "Mr 58", away: "Cossy" },
+        { home: "Muchangi", away: "Collo" }, { home: "Mulli", away: "Zulpha" },
+        { home: "Pompee", away: "Wesley" }, { home: "Reese", away: "Vano" },
+        { home: "Soloh", away: "Unknown" }
+    ]
+};
+
+let currentRound = 1;
+let tournamentScores = {};
+let isReadOnlyMode = false;
+let sortedTeamsList = [];
+
+function init() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const sharedData = urlParams.get('data');
+
+    if (sharedData) {
+        try {
+            tournamentScores = JSON.parse(decodeURIComponent(escape(atob(sharedData))));
+            isReadOnlyMode = true;
+            document.getElementById('modeBadge').innerText = "Read-Only Mode";
+            document.getElementById('modeBadge').className = "mode-badge";
+            document.getElementById('adminControls').style.display = 'none';
+            document.getElementById('viewModeControls').style.display = 'block';
+        } catch (e) {
+            console.error("Failed to decode data", e);
+            loadLocalData();
+        }
+    } else {
+        loadLocalData();
+    }
+
+    calculateTable();
+    renderSelector();
+    renderMatches(currentRound);
+}
+
+function loadLocalData() {
+    isReadOnlyMode = false;
+    document.getElementById('modeBadge').innerText = "Admin Mode";
+    document.getElementById('modeBadge').className = "admin-badge";
+    document.getElementById('adminControls').style.display = 'flex';
+    document.getElementById('viewModeControls').style.display = 'none';
+    
+    if (localStorage.getItem('pes_ucl_scores_18')) {
+        tournamentScores = JSON.parse(localStorage.getItem('pes_ucl_scores_18'));
+    } else {
+        tournamentScores = {};
+    }
+}
+
+function renderSelector() {
+    const container = document.getElementById('roundSelector');
+    container.innerHTML = '';
+    
+    for(let r = 1; r <= 6; r++) {
+        const btn = document.createElement('button');
+        btn.className = `btn ${r === currentRound ? 'active' : ''}`;
+        btn.innerText = `Round ${r}`;
+        btn.onclick = () => {
+            currentRound = r;
+            renderSelector();
+            renderMatches(r);
+        };
+        container.appendChild(btn);
+    }
+
+    const koBtn = document.createElement('button');
+    koBtn.className = `btn knockout-btn ${currentRound === 'KO' ? 'active' : ''}`;
+    koBtn.innerText = `⚡ Knockouts & Finals`;
+    koBtn.onclick = () => {
+        currentRound = 'KO';
+        renderSelector();
+        renderKnockouts();
+    };
+    container.appendChild(koBtn);
+}
+
+function isLeagueStageComplete() {
+    let totalExpectedMatches = 54;
+    let playedMatches = 0;
+    
+    for (let round = 1; round <= 6; round++) {
+        fixtures[round].forEach((match, idx) => {
+            const matchId = `${round}_${idx}`;
+            const s = tournamentScores[matchId];
+            if(s && s.home !== '' && s.away !== '' && s.home !== undefined && s.away !== undefined) {
+                playedMatches++;
+            }
+        });
+    }
+    return playedMatches === totalExpectedMatches;
+}
+
+function renderMatches(roundNum) {
+    const container = document.getElementById('matchList');
+    container.innerHTML = '';
+    
+    fixtures[roundNum].forEach((match, index) => {
+        const matchId = `${roundNum}_${index}`;
+        const savedMatch = tournamentScores[matchId] || { home: '', away: '' };
+        const isDisabled = isReadOnlyMode ? 'disabled' : '';
+        
+        const matchDiv = document.createElement('div');
+        matchDiv.className = 'match';
+        matchDiv.innerHTML = `
+            <div class="team-name home">${match.home}</div>
+            <input type="number" min="0" class="score-input" value="${savedMatch.home}" 
+                oninput="saveScore('${matchId}', 'home', this.value)" placeholder="-" ${isDisabled}>
+            <span class="vs">vs</span>
+            <input type="number" min="0" class="score-input" value="${savedMatch.away}" 
+                oninput="saveScore('${matchId}', 'away', this.value)" placeholder="-" ${isDisabled}>
+            <div class="team-name away">${match.away}</div>
+        `;
+        container.appendChild(matchDiv);
+    });
+}
+
+function renderKnockouts() {
+    const container = document.getElementById('matchList');
+    container.innerHTML = '';
+
+    if (!isLeagueStageComplete()) {
+        container.innerHTML = `
+            <div class="placeholder-box">
+                <h3>🔒 Knockout Stages Locked</h3>
+                <p>Complete all 54 Swiss fixtures in Rounds 1-6 first to unlock the playoffs, semi-finals, and final brackets!</p>
+            </div>
+        `;
+        return;
+    }
+
+    const t1 = sortedTeamsList[0]?.name || "1st Place";
+    const t2 = sortedTeamsList[1]?.name || "2nd Place";
+    const t3 = sortedTeamsList[2]?.name || "3rd Place";
+    const t4 = sortedTeamsList[3]?.name || "4th Place";
+    const t5 = sortedTeamsList[4]?.name || "5th Place";
+    const t6 = sortedTeamsList[5]?.name || "6th Place";
+    const t7 = sortedTeamsList[6]?.name || "7th Place";
+    const t8 = sortedTeamsList[7]?.name || "8th Place";
+    const t9 = sortedTeamsList[8]?.name || "9th Place";
+    const t10 = sortedTeamsList[9]?.name || "10th Place";
+    const t11 = sortedTeamsList[10]?.name || "11th Place";
+    const t12 = sortedTeamsList[11]?.name || "12th Place";
+
+    const playoffFixtures = [
+        { id: "po1", label: "Play-off 1", home: t5, away: t12 },
+        { id: "po2", label: "Play-off 2", home: t6, away: t11 },
+        { id: "po3", label: "Play-off 3", home: t7, away: t10 },
+        { id: "po4", label: "Play-off 4", home: t8, away: t9 }
+    ];
+
+    let html = `<div class="ko-header">⚡ Play-off Stage</div>`;
+    playoffFixtures.forEach(match => {
+        const savedMatch = tournamentScores[match.id] || { home: '', away: '' };
+        const isDisabled = isReadOnlyMode ? 'disabled' : '';
+        html += `
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px;">${match.label}</div>
+            <div class="match">
+                <div class="team-name home">${match.home}</div>
+                <input type="number" min="0" class="score-input" value="${savedMatch.home}" 
+                    oninput="saveKO('${match.id}', 'home', this.value)" placeholder="-" ${isDisabled}>
+                <span class="vs">vs</span>
+                <input type="number" min="0" class="score-input" value="${savedMatch.away}" 
+                    oninput="saveKO('${match.id}', 'away', this.value)" placeholder="-" ${isDisabled}>
+                <div class="team-name away">${match.away}</div>
+            </div>
+        `;
+    });
+
+    const getWinner = (id, fList, defaultVal) => {
+        const match = tournamentScores[id];
+        const origin = fList.find(f => f.id === id);
+        if (match && match.home !== '' && match.away !== '') {
+            if (parseInt(match.home) > parseInt(match.away)) return origin.home;
+            if (parseInt(match.away) > parseInt(match.home)) return origin.away;
+        }
+        return defaultVal;
+    };
+
+    const wPO1 = getWinner("po1", playoffFixtures, "Winner PO 1");
+    const wPO2 = getWinner("po2", playoffFixtures, "Winner PO 2");
+    const wPO3 = getWinner("po3", playoffFixtures, "Winner PO 3");
+    const wPO4 = getWinner("po4", playoffFixtures, "Winner PO 4");
+
+    const qfFixtures = [
+        { id: "qf1", label: "Quarter-final 1", home: t1, away: wPO4 },
+        { id: "qf2", label: "Quarter-final 2", home: t2, away: wPO3 },
+        { id: "qf3", label: "Quarter-final 3", home: t3, away: wPO2 },
+        { id: "qf4", label: "Quarter-final 4", home: t4, away: wPO1 }
+    ];
+
+    html += `<div class="ko-header">🏆 Quarter-finals</div>`;
+    qfFixtures.forEach(match => {
+        const savedMatch = tournamentScores[match.id] || { home: '', away: '' };
+        const isDisabled = isReadOnlyMode ? 'disabled' : '';
+        html += `
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px;">${match.label}</div>
+            <div class="match">
+                <div class="team-name home">${match.home}</div>
+                <input type="number" min="0" class="score-input" value="${savedMatch.home}" 
+                    oninput="saveKO('${match.id}', 'home', this.value)" placeholder="-" ${isDisabled}>
+                <span class="vs">vs</span>
+                <input type="number" min="0" class="score-input" value="${savedMatch.away}" 
+                    oninput="saveKO('${match.id}', 'away', this.value)" placeholder="-" ${isDisabled}>
+                <div class="team-name away">${match.away}</div>
+            </div>
+        `;
+    });
+
+    const wQF1 = getWinner("qf1", qfFixtures, "Winner QF 1");
+    const wQF2 = getWinner("qf2", qfFixtures, "Winner QF 2");
+    const wQF3 = getWinner("qf3", qfFixtures, "Winner QF 3");
+    const wQF4 = getWinner("qf4", qfFixtures, "Winner QF 4");
+
+    const sfFixtures = [
+        { id: "sf1", label: "Semi-final 1", home: wQF1, away: wQF4 },
+        { id: "sf2", label: "Semi-final 2", home: wQF2, away: wQF3 }
+    ];
+
+    html += `<div class="ko-header">🔥 Semi-finals</div>`;
+    sfFixtures.forEach(match => {
+        const savedMatch = tournamentScores[match.id] || { home: '', away: '' };
+        const isDisabled = isReadOnlyMode ? 'disabled' : '';
+        html += `
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px;">${match.label}</div>
+            <div class="match">
+                <div class="team-name home">${match.home}</div>
+                <input type="number" min="0" class="score-input" value="${savedMatch.home}" 
+                    oninput="saveKO('${match.id}', 'home', this.value)" placeholder="-" ${isDisabled}>
+                <span class="vs">vs</span>
+                <input type="number" min="0" class="score-input" value="${savedMatch.away}" 
+                    oninput="saveKO('${match.id}', 'away', this.value)" placeholder="-" ${isDisabled}>
+                <div class="team-name away">${match.away}</div>
+            </div>
+        `;
+    });
+
+    const wSF1 = getWinner("sf1", sfFixtures, "Winner SF 1");
+    const wSF2 = getWinner("sf2", sfFixtures, "Winner SF 2");
+
+    const finalFixture = [
+        { id: "final", label: "Grand Final Match", home: wSF1, away: wSF2 }
+    ];
+
+    html += `<div class="ko-header" style="color: #ffd700; border-left-color: #ffd700;">🌟 The Grand Final</div>`;
+    finalFixture.forEach(match => {
+        const savedMatch = tournamentScores[match.id] || { home: '', away: '' };
+        const isDisabled = isReadOnlyMode ? 'disabled' : '';
+        html += `
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px;">${match.label}</div>
+            <div class="match" style="border: 1.5px solid var(--accent); background: #221a00;">
+                <div class="team-name home" style="color: var(--accent); font-weight: bold;">${match.home}</div>
+                <input type="number" min="0" class="score-input" value="${savedMatch.home}" 
+                    oninput="saveKO('${match.id}', 'home', this.value)" placeholder="-" ${isDisabled} style="border-color: var(--accent)">
+                <span class="vs" style="color: var(--accent); font-weight: bold;">VS</span>
+                <input type="number" min="0" class="score-input" value="${savedMatch.away}" 
+                    oninput="saveKO('${match.id}', 'away', this.value)" placeholder="-" ${isDisabled} style="border-color: var(--accent)">
+                <div class="team-name away" style="color: var(--accent); font-weight: bold;">${match.away}</div>
+            </div>
+        `;
+    });
+
+    const ultimateChampion = getWinner("final", finalFixture, null);
+    if (ultimateChampion) {
+        html += `
+            <div style="text-align: center; margin-top: 25px; padding: 20px; background: #2e7d32; border-radius: 8px; border: 1px solid #4caf50;">
+                <h2 style="color: white; border: none; margin: 0; padding: 0;">🎉 Champions: ${ultimateChampion} 🎉</h2>
+            </div>
+        `;
+    }
+
+    container.innerHTML = html;
+}
+
+function saveScore(matchId, side, val) {
+    if (isReadOnlyMode) return;
+    if(!tournamentScores[matchId]) {
+        tournamentScores[matchId] = { home: '', away: '' };
+    }
+    tournamentScores[matchId][side] = val === '' ? '' : parseInt(val);
+    localStorage.setItem('pes_ucl_scores_18', JSON.stringify(tournamentScores));
+    calculateTable();
+}
+
+function saveKO(koId, side, val) {
+    if (isReadOnlyMode) return;
+    if(!tournamentScores[koId]) {
+        tournamentScores[koId] = { home: '', away: '' };
+    }
+    tournamentScores[koId][side] = val === '' ? '' : parseInt(val);
+    localStorage.setItem('pes_ucl_scores_18', JSON.stringify(tournamentScores));
+    renderKnockouts();
+}
+
+function calculateTable() {
+    const standings = {};
+    teams.forEach(t => standings[t] = { name: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, pts: 0 });
+
+    for (let round = 1; round <= 6; round++) {
+        fixtures[round].forEach((match, idx) => {
+            const matchId = `${round}_${idx}`;
+            const s = tournamentScores[matchId];
+            
+            if(s && s.home !== '' && s.away !== '' && s.home !== undefined && s.away !== undefined) {
+                const h = s.home;
+                const a = s.away;
+                
+                standings[match.home].played++;
+                standings[match.away].played++;
+                standings[match.home].gf += h;
+                standings[match.home].ga += a;
+                standings[match.away].gf += a;
+                standings[match.away].ga += h;
+                
+                if (h > a) {
+                    standings[match.home].won++;
+                    standings[match.home].pts += 3;
+                    standings[match.away].lost++;
+                } else if (h < a) {
+                    standings[match.away].won++;
+                    standings[match.away].pts += 3;
+                    standings[match.home].lost++;
+                } else {
+                    standings[match.home].drawn++;
+                    standings[match.away].drawn++;
+                    standings[match.home].pts += 1;
+                    standings[match.away].pts += 1;
+                }
+            }
+        });
+    }
+
+    sortedTeamsList = Object.values(standings).map(t => {
+        t.gd = t.gf - t.ga;
+        return t;
+    });
+
+    sortedTeamsList.sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (b.gd !== a.gd) return b.gd - a.gd;
+        if (b.gf !== a.gf) return b.gf - a.gf;
+        return b.won - a.won;
+    });
+
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    
+    sortedTeamsList.forEach((team, index) => {
+        const rank = index + 1;
+        let rowClass = 'row-elim';
+        if (rank <= 4) rowClass = 'row-direct';
+        else if (rank <= 12) rowClass = 'row-playoff';
+
+        const row = document.createElement('tr');
+        row.className = rowClass;
+        row.innerHTML = `
+            <td style="font-weight: bold; width: 30px;">${rank}</td>
+            <td style="font-weight: 500;">${team.name}</td>
+            <td style="text-align: center;">${team.played}</td>
+            <td style="text-align: center;">${team.won}</td>
+            <td style="text-align: center; color: ${team.gd > 0 ? '#4caf50' : team.gd < 0 ? '#f44336' : 'inherit'}">${team.gd > 0 ? '+' : ''}${team.gd}</td>
+            <td style="text-align: center; font-weight: bold; color: var(--accent);">${team.pts}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function generateShareLink() {
+    const cleanData = btoa(unescape(encodeURIComponent(JSON.stringify(tournamentScores))));
+    const baseUrl = window.location.href.split('?')[0];
+    const shareUrl = `${baseUrl}?data=${cleanData}`;
+    
+    navigator.clipboard.writeText(shareUrl).then(() => {
+        alert("🔗 Read-only share link copied to clipboard! Send this link to your friends.");
+    }).catch(err => {
+        alert("Failed to copy automatically. Copy this link manually: \n\n" + shareUrl);
+    });
+}
+
+function goToAdminMode() {
+    const baseUrl = window.location.href.split('?')[0];
+    window.location.href = baseUrl;
+}
+
+function resetTournament() {
+    if (confirm("Reset tournament data completely? This includes league matches and knockouts.")) {
+        localStorage.removeItem('pes_ucl_scores_18');
+        tournamentScores = {};
+        currentRound = 1;
+        init();
+    }
+}
+
+init();
+</script>
+</body>
+</html>
