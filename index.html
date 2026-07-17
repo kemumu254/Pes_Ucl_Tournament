@@ -221,7 +221,7 @@
                 📢 Live Shared View Only
             </p>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0;">
-                You are currently viewing a live snapshot of Kevin's tournament.
+                You are currently viewing a live snapshot of the tournament.
             </p>
         </div>
     </div>
@@ -295,7 +295,6 @@ function init() {
             document.getElementById('modeBadge').innerText = "Spectator View";
             document.getElementById('modeBadge').className = "mode-badge";
             
-            // Strictly remove admin buttons and show spectator footer
             document.getElementById('adminControls').style.display = 'none';
             document.getElementById('viewModeControls').style.display = 'block';
         } catch (e) {
@@ -327,6 +326,7 @@ function loadLocalData() {
 
 function renderSelector() {
     const container = document.getElementById('roundSelector');
+    if (!container) return;
     container.innerHTML = '';
     
     for(let r = 1; r <= 6; r++) {
@@ -370,6 +370,7 @@ function isLeagueStageComplete() {
 
 function renderMatches(roundNum) {
     const container = document.getElementById('matchList');
+    if (!container) return;
     container.innerHTML = '';
     
     fixtures[roundNum].forEach((match, index) => {
@@ -394,6 +395,7 @@ function renderMatches(roundNum) {
 
 function renderKnockouts() {
     const container = document.getElementById('matchList');
+    if (!container) return;
     container.innerHTML = '';
 
     if (!isLeagueStageComplete()) {
@@ -487,7 +489,7 @@ function renderKnockouts() {
     const wQF1 = getWinner("qf1", qfFixtures, "Winner QF 1");
     const wQF2 = getWinner("qf2", qfFixtures, "Winner QF 2");
     const wQF3 = getWinner("qf3", qfFixtures, "Winner QF 3");
-    const wQF4 = getWinner("qf4", qfFixtures, "Winner QF 1");
+    const wQF4 = getWinner("qf4", qfFixtures, "Winner QF 4"); // Fixed typo here (was "Winner QF 1")
 
     const sfFixtures = [
         { id: "sf1", label: "Semi-final 1", home: wQF1, away: wQF4 },
@@ -507,6 +509,4 @@ function renderKnockouts() {
                 <span class="vs">vs</span>
                 <input type="number" min="0" class="score-input" value="${savedMatch.away}" 
                     oninput="saveKO('${match.id}', 'away', this.value)" placeholder="-" ${isDisabled}>
-                <div class="team-name away">${match.away}</div>
-            </div>
-   
+                <div class="team-name 
