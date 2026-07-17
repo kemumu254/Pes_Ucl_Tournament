@@ -489,7 +489,7 @@ function renderKnockouts() {
     const wQF1 = getWinner("qf1", qfFixtures, "Winner QF 1");
     const wQF2 = getWinner("qf2", qfFixtures, "Winner QF 2");
     const wQF3 = getWinner("qf3", qfFixtures, "Winner QF 3");
-    const wQF4 = getWinner("qf4", qfFixtures, "Winner QF 4"); // Fixed typo here (was "Winner QF 1")
+    const wQF4 = getWinner("qf4", qfFixtures, "Winner QF 4");
 
     const sfFixtures = [
         { id: "sf1", label: "Semi-final 1", home: wQF1, away: wQF4 },
@@ -509,4 +509,139 @@ function renderKnockouts() {
                 <span class="vs">vs</span>
                 <input type="number" min="0" class="score-input" value="${savedMatch.away}" 
                     oninput="saveKO('${match.id}', 'away', this.value)" placeholder="-" ${isDisabled}>
-                <div class="team-name 
+                <div class="team-name away">${match.away}</div>
+            </div>
+        `;
+    });
+
+    const ultimateChampion = getWinner("final", finalFixture, null);
+    if (ultimateChampion) {
+        html += `
+            <div style="text-align: center; margin-top: 25px; padding: 20px; background: #2e7d32; border-radius: 8px; border: 1px solid #4caf50;">
+                <h2 style="color: white; border: none; margin: 0; padding: 0;">🎉 Champions: ${ultimateChampion} 🎉</h2>
+            </div>
+        `;
+    }
+
+    container.innerHTML = html;
+}
+
+function saveScore(matchId, side, val) {
+    if (isReadOnlyMode) return;
+    if(!tournamentScores[matchId]) {
+        tournamentScores[matchId] = { home: '', away: '' };
+    }
+    tournamentScores[matchId][side] = val === '' ? '' : parseInt(val);
+    localStorage.setItem('pes_ucl_scores_18', JSON.stringify(tournamentScores));
+    calculateTable();
+}
+
+function saveKO(koId, side, val) {
+    if (isReadOnlyMode) return;
+    if(!tournamentScores[koId]) {
+        tournamentScores[koId] = { home: '', away: '' };
+    }
+    tournamentScores[koId][side] = val === '' ? '' : parseInt(val);
+    localStorage.setItem('pes_ucl_scores_18', JSON.stringify(tournamentScores));
+    renderKnockouts();
+}
+
+function calculateTable() {
+    const standings = {};
+    teams.forEach(t => standings[t] = { name: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, pts: 0 });
+
+    for (let round = 1; round <= 6; round++) {
+        fixtures[round].forEach((match, idx) => {
+            const matchId = `${round}_${idx}`;
+            const s = tournamentScores[matchId];
+            
+            if(s && s.home !== '' && s.away !== '' && s.home !== undefined && s.away !== undefined) {
+                const h = s.home;
+                const a = s.away;
+                
+                standings[match.home].played++;
+                standings[match.away].played++;
+                standings[match.home].gf += h;
+                standings[match.home].ga += a;
+                standings[match.away].gf += a;
+                standings[match.away].ga += h;
+                
+                if (h > a) {
+                    standings[match.home].won++;
+                    standings[match.home].pts += 3;
+                    standings[match.away].lost++;
+                } else if (h < a) {
+                    standings[match.away].won++;
+                    standings[match.away].pts += 3;
+                    standings[match.home].lost++;
+                } else {
+                    standings[match.home].drawn++;
+                    standings[match.away].drawn++;
+                    standings[match.home].pts += 1;
+                    standings[match.away].pts += 1;
+                }
+            }
+        });
+    }
+
+    sortedTeamsList = Object.values(standings).map(t => {
+        t.gd = t.gf - t.ga;
+        return t;
+    });
+
+    sortedTeamsList.sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (b.gd !== a.gd) return b.gd - a.gd;
+        if (b.gf !== a.gf) return b.gf - a.gf;
+        return b.won - a.won;
+    });
+
+    const tbody = document.getElementById('tableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    sortedTeamsList.forEach((team, index) => {
+        const rank = index + 1;
+        let rowClass = 'row-elim';
+        if (rank <= 4) rowClass = 'row-direct';
+        else if (rank <= 12) rowClass = 'row-playoff';
+
+        const row = document.createElement('tr');
+        row.className = rowClass;
+        row.innerHTML = `
+            <td style="font-weight: bold; width: 30px;">${rank}</td>
+            <td style="font-weight: 500;">${team.name}</td>
+            <td style="text-align: center;">${team.played}</td>
+            <td style="text-align: center;">${team.won}</td>
+            <td style="text-align: center; color: ${team.gd > 0 ? '#4caf50' : team.gd < 0 ? '#f44336' : 'inherit'}">${team.gd > 0 ? '+' : ''}${team.gd}</td>
+            <td style="text-align: center; font-weight: bold; color: var(--accent);">${team.pts}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function generateShareLink() {
+    const cleanData = btoa(unescape(encodeURIComponent(JSON.stringify(tournamentScores))));
+    const baseUrl = window.location.href.split('?')[0];
+    const shareUrl = `${baseUrl}?data=${cleanData}`;
+    
+    navigator.clipboard.writeText(shareUrl).then(() => {
+        alert("🔗 Share link copied! Your friends will see a completely locked, read-only view of your tournament.");
+    }).catch(err => {
+        alert("Failed to copy automatically. Copy this link manually: \n\n" + shareUrl);
+    });
+}
+
+function resetTournament() {
+    if (confirm("Reset tournament data completely? This includes league matches and knockouts.")) {
+        localStorage.removeItem('pes_ucl_scores_18');
+        tournamentScores = {};
+        currentRound = 1;
+        init();
+    }
+}
+
+init();
+</script>
+</body>
+</html>
